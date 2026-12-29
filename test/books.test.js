@@ -70,6 +70,16 @@ test('GET encontra o livro por ID', async () => {
     expectQuery(response, 'SELECT * FROM booksinfo WHERE id = ?', [7]);
 });
 
+test('A data de um livro consultado pode ser reenviada no PUT sem conversão', async () => {
+    const response = await request('GET', '/books/7', [saved]);
+    assert.equal(response.status, 200);
+    const { id, ...body } = response.data;
+    assert.equal(body.releaseDate, '2024-02-29');
+    const update = await request('PUT', '/books/' + id, { affectedRows: 1 }, body);
+    assert.equal(update.status, 200);
+    assert.deepEqual(update.queries[0].params, [...values, id]);
+});
+
 test('GET retorna 404 para ID inexistente', async () => {
     expectError(await request('GET', '/books/7', []), 404);
 });

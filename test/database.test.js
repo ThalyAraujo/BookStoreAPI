@@ -4,6 +4,11 @@ const fs = require('node:fs');
 const mysql = require('mysql2');
 const createDatabase = require('../src/config/database');
 
+test('Apenas colunas DATE são lidas como texto, sem conversão de fuso horário', t => {
+    t.mock.method(mysql, 'createConnection', options => options);
+    assert.deepEqual(createDatabase({}).dateStrings, ['DATE']);
+});
+
 test('Sem chave pública, a configuração aceita DB_PASS e dispensa a leitura de arquivo', t => {
     const read = t.mock.method(fs, 'readFileSync', () => assert.fail('Leitura inesperada'));
     const connect = t.mock.method(mysql, 'createConnection', options => options);
