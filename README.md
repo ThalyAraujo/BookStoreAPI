@@ -12,54 +12,111 @@ Esta é uma API simples para gerenciar informações sobre livros, construída c
 - dotenv (para gerenciamento de variáveis de ambiente)
 - cors (para permitir requisições de diferentes origens)
 
-## Pré-requisitos
+## Arquitetura em camadas
 
-Antes de começar, você precisará ter o Node.js e o MySQL instalados em sua máquina.
+`src/server.js` carrega as configurações, abre a conexão com o MySQL e inicia o servidor HTTP. A função `createApp(db)` recebe a conexão e monta as camadas. Essa separação permite executar os testes com um banco simulado.
 
-## Configuração do Ambiente
-
-1. Clone o repositório:
-
-   ```bash
-   git clone https://github.com/ThalyAraujo/BookStoreAPI.git
-   cd BookStoreAPI
-   ```
-
-2. Instale as dependências:
-
-   ```bash
-   npm install
-   ```
-
-3. Crie um arquivo `.env` na raiz do projeto e adicione suas configurações de banco de dados:
-
-   ```plaintext
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_USER=seu_usuario
-   DB_PASSWORD=sua_senha
-   DB_NAME=nome_do_banco
-   ```
-
-4. Certifique-se de que o banco de dados está criado e que a tabela `booksinfo` existe. A tabela deve ter as seguintes colunas:
-
-   - `id` (INT, AUTO_INCREMENT, PRIMARY KEY)
-   - `book` (VARCHAR)
-   - `genre` (VARCHAR)
-   - `writer` (VARCHAR)
-   - `releaseDate` (DATE)
-
-## Executando a Aplicação
-
-Para iniciar o servidor, execute o seguinte comando:
-
-```bash
-npm start
+```text
+src/
+├── app.js
+├── server.js
+├── config/database.js
+├── routes/bookRoutes.js
+├── validators/bookValidator.js
+├── controllers/bookController.js
+├── services/bookService.js
+├── repositories/bookRepository.js
+└── middlewares/errorHandler.js
+database/
+├── schema.sql
+└── seed.sql
+test/
+├── books.test.js
+├── bookService.test.js
+├── bookRepository.test.js
+├── database.test.js
+└── server.test.js
 ```
 
-A aplicação estará rodando em `http://localhost:3000`.
+| Componente | Responsabilidade |
+| --- | --- |
+| `server.js` | Iniciar o servidor e encerrar as conexões HTTP e MySQL. |
+| `app.js` | Configurar Express, CORS e JSON, conectar as camadas e registrar os middlewares. |
+| `config` | Criar a conexão MySQL com as variáveis de ambiente. A opção `DB_SERVER_PUBLIC_KEY` aceita o caminho para a chave pública do servidor. |
+| `routes` | Associar cada método e caminho aos validadores e ao controlador. |
+| `validators` | Conferir IDs, filtros e campos do livro antes de consultar o banco. |
+| `controllers` | Extrair dados da requisição, chamar o serviço e enviar a resposta HTTP. |
+| `services` | Montar o livro criado e identificar operações sobre livros inexistentes. |
+| `repositories` | Executar consultas parametrizadas e interpretar os resultados do MySQL. |
+| `middlewares` | Tratar rotas desconhecidas e converter erros em respostas JSON. |
+
+### Fluxo de uma requisição
+
+```mermaid
+flowchart TD
+    Client[Cliente] --> App[Express]
+    App --> Routes[Rotas]
+    Routes -->|Com validação| Validator[Validador]
+    Routes -->|Listagem| Controller[Controlador]
+    Validator -->|Dados válidos| Controller
+    Validator -->|Dados inválidos| Errors[Tratamento de erros]
+    Controller --> Service[Serviço]
+    Service --> Repository[Repositório]
+    Repository -->|SQL parametrizado| DB[(MySQL)]
+    DB -->|Resultado| Repository
+    Repository -->|Dados| Service
+    Service -->|Resultado| Controller
+    Controller -->|Resposta JSON| Client
+    Service -->|Livro ausente ou falha| Errors
+    Errors -->|Erro em JSON| Client
+```
+
+Por exemplo, em `GET /books/7`, a rota valida o ID e o controlador encaminha o número ao serviço. O repositório consulta o MySQL com `WHERE id = ?`. Se encontrar o livro, o controlador responde com `200`. Se a consulta voltar vazia, o serviço sinaliza a ausência e o middleware responde com `404`.
+
+## Ambiente de desenvolvimento
+
+Utilize Node.js 24.x, npm e MySQL.
+
+```bash
+git clone https://github.com/ThalyAraujo/BookStoreAPI.git
+cd BookStoreAPI
+npm ci
+```
+
+O comando `npm ci` instala as versões registradas no `package-lock.json`.
+
+1. Se ainda não existir um arquivo `.env`, copie `.env.example` para `.env`. Preencha as configurações locais e use `DB_PASSWORD` para a senha. Não compartilhe esse arquivo.
+2. Crie um banco MySQL vazio para desenvolvimento e informe seu nome em `DB_NAME`.
+3. No cliente MySQL, selecione esse banco e execute [schema.sql](database/schema.sql) para criar a tabela `booksinfo`.
+4. Para trabalhar com dados fictícios, execute [seed.sql](database/seed.sql) no mesmo banco. O script inclui 30 livros e ignora combinações de título e autor já cadastradas.
+
+## Execução e verificações
+
+Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o código ou `npm start` para iniciá-lo com Node.js. A API utiliza `http://localhost:3000` por padrão. Se a porta estiver ocupada, defina `PORT` no arquivo `.env`.
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run lint` | Verifica o código com ESLint. |
+| `npm run format:check` | Confere a formatação sem gravar alterações. |
+| `npm run format` | Aplica a formatação com Prettier. |
+| `npm test` | Executa os testes unitários, HTTP e de ciclo de vida do servidor com o Node.js. |
+
+Após `npm ci`, execute `npm test` sem iniciar a API ou o MySQL. Os testes HTTP utilizam portas locais temporárias e simulam as respostas do banco. A suíte também verifica a inicialização e o encerramento do servidor. Ela não lê o arquivo `.env` nem altera os livros de desenvolvimento.
+
+Para verificar apenas o serviço e o repositório ou medir a cobertura de todos os arquivos da aplicação, execute o comando correspondente na raiz do projeto.
+
+```bash
+node --test test/bookService.test.js test/bookRepository.test.js
+node --test --experimental-test-coverage --test-coverage-include="src/**/*.js"
+```
+
+A API começa a receber requisições após a conexão com o MySQL. Ao encerrar com Ctrl+C, o servidor aguarda as requisições em andamento antes de fechar a conexão com o banco.
 
 ## Endpoints
+
+Use IDs inteiros positivos de 1 a 4294967295, sem zeros à esquerda. O cadastro e a atualização exigem os quatro campos preenchidos e uma data válida no formato `AAAA-MM-DD`.
+
+Erros seguem o formato `{"error":"Livro não encontrado."}`. A API responde com `400` para dados inválidos, `404` para um ID válido sem livro correspondente e `500` para falhas internas.
 
 ### 1. Obter todos os livros
 
@@ -67,7 +124,9 @@ A aplicação estará rodando em `http://localhost:3000`.
 
 ### 2. Buscar livros
 
-- **GET** `/books/search?book=nome&genre=genero&writer=autor&releaseDate=data`
+- **GET** `/books/search?book=ponte&genre=Romance&writer=Lia&releaseDate=2001-03-14`
+
+Os filtros são opcionais e podem ser combinados. A pesquisa compara trechos de texto e usa a data exata. Sem resultados, retorna `200` com `[]`.
 
 ### 3. Obter um livro por ID
 
@@ -77,6 +136,8 @@ A aplicação estará rodando em `http://localhost:3000`.
 
 - **POST** `/books/`
 
+Em caso de sucesso, a API retorna `201` com os dados do livro e o `id` gerado pelo banco.
+
 **Corpo da requisição:**
 
 ```json
@@ -84,7 +145,7 @@ A aplicação estará rodando em `http://localhost:3000`.
     "book": "Título do Livro",
     "genre": "Gênero do Livro",
     "writer": "Autor do Livro",
-    "releaseDate": "Data de Lançamento"
+    "releaseDate": "2024-02-29"
 }
 ```
 
@@ -94,7 +155,7 @@ A aplicação estará rodando em `http://localhost:3000`.
 
 ### 6. Atualizar um livro
 
-- **PUT** /books/:id
+- **PUT** `/books/:id`
 
 **Corpo da requisição:**
 
@@ -103,7 +164,7 @@ A aplicação estará rodando em `http://localhost:3000`.
   "book": "Título do Livro Atualizado",
   "genre": "Gênero do Livro Atualizado",
   "writer": "Autor do Livro Atualizado",
-  "releaseDate": "Data de Lançamento Atualizada"
+  "releaseDate": "2024-03-01"
 }
 ```
 
