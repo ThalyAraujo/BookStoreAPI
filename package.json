@@ -14,8 +14,8 @@
     "dev": "nodemon src/index.js",
     "test": "node --test",
     "lint": "eslint .",
-    "format": "prettier --write src eslint.config.js package.json",
-    "format:check": "prettier --check src eslint.config.js package.json"
+    "format": "prettier --write src test eslint.config.js package.json",
+    "format:check": "prettier --check src test eslint.config.js package.json"
   },
   "author": "",
   "license": "ISC",

@@ -38,9 +38,19 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
 | `npm run lint` | Verifica o código com ESLint. |
 | `npm run format:check` | Confere a formatação sem gravar alterações. |
 | `npm run format` | Aplica a formatação com Prettier. |
-| `npm test` | Executa os testes descobertos pelo Node.js. |
+| `npm test` | Executa os testes HTTP das seis rotas com o executor nativo do Node.js. |
+
+Após `npm ci`, execute `npm test` sem iniciar a API ou o MySQL. Os testes HTTP utilizam portas locais temporárias e simulam as respostas do banco. A suíte também verifica a inicialização e o encerramento do servidor. Ela não lê o arquivo `.env` nem altera os livros de desenvolvimento.
+
+Para medir a cobertura dos arquivos da aplicação, execute `node --test --experimental-test-coverage --test-coverage-include="src/**/*.js"`.
+
+A API começa a receber requisições após a conexão com o MySQL. Ao encerrar com Ctrl+C, o servidor aguarda as requisições em andamento antes de fechar a conexão com o banco.
 
 ## Endpoints
+
+Use IDs inteiros positivos de 1 a 4294967295, sem zeros à esquerda. O cadastro e a atualização exigem os quatro campos preenchidos e uma data válida no formato `AAAA-MM-DD`.
+
+Erros seguem o formato `{"error":"Livro não encontrado."}`. A API responde com `400` para dados inválidos, `404` para um ID válido sem livro correspondente e `500` para falhas internas.
 
 ### 1. Obter todos os livros
 
@@ -48,7 +58,9 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
 
 ### 2. Buscar livros
 
-- **GET** `/books/search?book=nome&genre=genero&writer=autor&releaseDate=data`
+- **GET** `/books/search?book=ponte&genre=Romance&writer=Lia&releaseDate=2001-03-14`
+
+Os filtros são opcionais e podem ser combinados. A pesquisa compara trechos de texto e usa a data exata. Sem resultados, retorna `200` com `[]`.
 
 ### 3. Obter um livro por ID
 
@@ -58,6 +70,8 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
 
 - **POST** `/books/`
 
+Em caso de sucesso, a API retorna `201` com os dados do livro e o `id` gerado pelo banco.
+
 **Corpo da requisição:**
 
 ```json
@@ -65,7 +79,7 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
     "book": "Título do Livro",
     "genre": "Gênero do Livro",
     "writer": "Autor do Livro",
-    "releaseDate": "Data de Lançamento"
+    "releaseDate": "2024-02-29"
 }
 ```
 
@@ -75,7 +89,7 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
 
 ### 6. Atualizar um livro
 
-- **PUT** /books/:id
+- **PUT** `/books/:id`
 
 **Corpo da requisição:**
 
@@ -84,7 +98,7 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
   "book": "Título do Livro Atualizado",
   "genre": "Gênero do Livro Atualizado",
   "writer": "Autor do Livro Atualizado",
-  "releaseDate": "Data de Lançamento Atualizada"
+  "releaseDate": "2024-03-01"
 }
 ```
 
