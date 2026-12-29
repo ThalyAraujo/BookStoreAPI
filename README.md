@@ -12,52 +12,33 @@ Esta é uma API simples para gerenciar informações sobre livros, construída c
 - dotenv (para gerenciamento de variáveis de ambiente)
 - cors (para permitir requisições de diferentes origens)
 
-## Pré-requisitos
+## Ambiente de desenvolvimento
 
-Antes de começar, você precisará ter o Node.js e o MySQL instalados em sua máquina.
-
-## Configuração do Ambiente
-
-1. Clone o repositório:
-
-   ```bash
-   git clone https://github.com/ThalyAraujo/BookStoreAPI.git
-   cd BookStoreAPI
-   ```
-
-2. Instale as dependências:
-
-   ```bash
-   npm install
-   ```
-
-3. Crie um arquivo `.env` na raiz do projeto e adicione suas configurações de banco de dados:
-
-   ```plaintext
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_USER=seu_usuario
-   DB_PASSWORD=sua_senha
-   DB_NAME=nome_do_banco
-   ```
-
-4. Certifique-se de que o banco de dados está criado e que a tabela `booksinfo` existe. A tabela deve ter as seguintes colunas:
-
-   - `id` (INT, AUTO_INCREMENT, PRIMARY KEY)
-   - `book` (VARCHAR)
-   - `genre` (VARCHAR)
-   - `writer` (VARCHAR)
-   - `releaseDate` (DATE)
-
-## Executando a Aplicação
-
-Para iniciar o servidor, execute o seguinte comando:
+Utilize Node.js 24.x, npm e MySQL.
 
 ```bash
-npm start
+git clone https://github.com/ThalyAraujo/BookStoreAPI.git
+cd BookStoreAPI
+npm ci
 ```
 
-A aplicação estará rodando em `http://localhost:3000`.
+O comando `npm ci` instala as versões registradas no `package-lock.json`.
+
+1. Se ainda não existir um arquivo `.env`, copie `.env.example` para `.env`. Preencha as configurações locais e use `DB_PASSWORD` para a senha. Não compartilhe esse arquivo.
+2. Crie um banco MySQL vazio para desenvolvimento e informe seu nome em `DB_NAME`.
+3. No cliente MySQL, selecione esse banco e execute [schema.sql](database/schema.sql) para criar a tabela `booksinfo`.
+4. Para trabalhar com dados fictícios, execute [seed.sql](database/seed.sql) no mesmo banco. O script inclui 30 livros e ignora combinações de título e autor já cadastradas.
+
+## Execução e verificações
+
+Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o código ou `npm start` para iniciá-lo com Node.js. A API utiliza `http://localhost:3000` por padrão. Se a porta estiver ocupada, defina `PORT` no arquivo `.env`.
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run lint` | Verifica o código com ESLint. |
+| `npm run format:check` | Confere a formatação sem gravar alterações. |
+| `npm run format` | Aplica a formatação com Prettier. |
+| `npm test` | Executa os testes descobertos pelo Node.js. |
 
 ## Endpoints
 

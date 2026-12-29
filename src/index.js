@@ -8,13 +8,16 @@ const cors = require('cors');
 app.use(cors());
 app.use(express.json());
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+    throw new Error('PORT deve ser um número inteiro entre 1 e 65535.');
+}
 
 const db = mysql.createConnection({
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
+    password: process.env.DB_PASSWORD ?? process.env.DB_PASS,
     database: process.env.DB_NAME
 });
 
@@ -35,7 +38,7 @@ const bookSchema = Joi.object({
     genre: Joi.string().required(),
     writer: Joi.string().required(),
     releaseDate: Joi.string().required()
-})
+});
 
 app.get('/books/', (req, res) => {
     db.query('SELECT * FROM booksinfo', (err, result) => {
@@ -43,7 +46,7 @@ app.get('/books/', (req, res) => {
             return res.status(500).send('Erro ao buscar livros.');
         }
         res.json(result);
-    })
+    });
 });
 
 app.get('/books/search', (req, res) => {
@@ -80,14 +83,13 @@ app.get('/books/search', (req, res) => {
             return res.status(500).send('Erro ao buscar livros.');
         }
 
-
         if (result.length === 0) {
             return res.status(404).send('Não foi possível encontrar o livro solicitado.');
         }
 
         res.json(result);
-    })
-})
+    });
+});
 
 app.get('/books/:id', (req, res) => {
     const bookId = req.params.id;
@@ -97,15 +99,13 @@ app.get('/books/:id', (req, res) => {
         }
 
         if (result === 0) {
-            return res.status(404).send('Não foi possível encontrar o livro.')
+            return res.status(404).send('Não foi possível encontrar o livro.');
         }
         res.json(result[0]);
-    })
+    });
 });
 
-
 app.post('/books/', async (req, res) => {
-
     const { error } = bookSchema.validate(req.body);
 
     if (error) {
@@ -114,8 +114,10 @@ app.post('/books/', async (req, res) => {
 
     const { book, genre, writer, releaseDate } = req.body;
 
-    db.query('INSERT INTO booksinfo (book, genre, writer, releaseDate) VALUES(?, ?, ?, ?)',
-        [book, genre, writer, releaseDate], (err, result) => {
+    db.query(
+        'INSERT INTO booksinfo (book, genre, writer, releaseDate) VALUES(?, ?, ?, ?)',
+        [book, genre, writer, releaseDate],
+        err => {
             if (err) {
                 return res.status(500).send('Erro ao adicionar livro.');
             }
@@ -128,17 +130,19 @@ app.post('/books/', async (req, res) => {
 
             res.status(201).json(newBook);
         }
-    )
-})
+    );
+});
 
 app.put('/books/:id', (req, res) => {
     const bookId = req.params.id;
-    const {book, genre, writer, releaseDate} = req.body;
+    const { book, genre, writer, releaseDate } = req.body;
 
-    db.query('UPDATE booksinfo SET book = ?, genre = ?, writer = ?, releaseDate = ? WHERE id = ?',
-        [book, genre, writer, releaseDate, bookId], (err, result) => {
+    db.query(
+        'UPDATE booksinfo SET book = ?, genre = ?, writer = ?, releaseDate = ? WHERE id = ?',
+        [book, genre, writer, releaseDate, bookId],
+        (err, result) => {
             if (err) {
-                console.log(err)
+                console.log(err);
                 return res.status(500).send('Erro ao atualizar as informações');
             }
 
@@ -146,10 +150,10 @@ app.put('/books/:id', (req, res) => {
                 return res.status(404).send('Não foi possível encontrar o livro');
             }
 
-            res.send('Livro atualizado com sucesso!')
+            res.send('Livro atualizado com sucesso!');
         }
-    )
-})
+    );
+});
 
 app.delete('/books/:id', (req, res) => {
     const bookId = req.params.id;
@@ -160,8 +164,8 @@ app.delete('/books/:id', (req, res) => {
         }
 
         if (result.affectedRows === 0) {
-            return res.status(404).send('Não foi possível encontrar o livro.')
+            return res.status(404).send('Não foi possível encontrar o livro.');
         }
-        res.status(200).json({message: 'Livro deletado com suceddo'});
-    })
-})
+        res.status(200).json({ message: 'Livro deletado com suceddo' });
+    });
+});
