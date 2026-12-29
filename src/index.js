@@ -1,5 +1,6 @@
 require('dotenv').config();
 
+const { readFileSync } = require('node:fs');
 const express = require('express');
 const app = express();
 const mysql = require('mysql2');
@@ -18,6 +19,9 @@ const db = mysql.createConnection({
     port: process.env.DB_PORT,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD ?? process.env.DB_PASS,
+    serverPublicKey: process.env.DB_SERVER_PUBLIC_KEY
+        ? readFileSync(process.env.DB_SERVER_PUBLIC_KEY, 'utf8')
+        : undefined,
     database: process.env.DB_NAME
 });
 
