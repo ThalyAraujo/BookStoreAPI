@@ -12,6 +12,67 @@ Esta é uma API simples para gerenciar informações sobre livros, construída c
 - dotenv (para gerenciamento de variáveis de ambiente)
 - cors (para permitir requisições de diferentes origens)
 
+## Arquitetura em camadas
+
+`src/server.js` carrega as configurações, abre a conexão com o MySQL e inicia o servidor HTTP. A função `createApp(db)` recebe a conexão e monta as camadas. Essa separação permite executar os testes com um banco simulado.
+
+```text
+src/
+├── app.js
+├── server.js
+├── config/database.js
+├── routes/bookRoutes.js
+├── validators/bookValidator.js
+├── controllers/bookController.js
+├── services/bookService.js
+├── repositories/bookRepository.js
+└── middlewares/errorHandler.js
+database/
+├── schema.sql
+└── seed.sql
+test/
+├── books.test.js
+├── bookService.test.js
+├── bookRepository.test.js
+├── database.test.js
+└── server.test.js
+```
+
+| Componente | Responsabilidade |
+| --- | --- |
+| `server.js` | Iniciar o servidor e encerrar as conexões HTTP e MySQL. |
+| `app.js` | Configurar Express, CORS e JSON, conectar as camadas e registrar os middlewares. |
+| `config` | Criar a conexão MySQL com as variáveis de ambiente. A opção `DB_SERVER_PUBLIC_KEY` aceita o caminho para a chave pública do servidor. |
+| `routes` | Associar cada método e caminho aos validadores e ao controlador. |
+| `validators` | Conferir IDs, filtros e campos do livro antes de consultar o banco. |
+| `controllers` | Extrair dados da requisição, chamar o serviço e enviar a resposta HTTP. |
+| `services` | Montar o livro criado e identificar operações sobre livros inexistentes. |
+| `repositories` | Executar consultas parametrizadas e interpretar os resultados do MySQL. |
+| `middlewares` | Tratar rotas desconhecidas e converter erros em respostas JSON. |
+
+### Fluxo de uma requisição
+
+```mermaid
+flowchart TD
+    Client[Cliente] --> App[Express]
+    App --> Routes[Rotas]
+    Routes -->|Com validação| Validator[Validador]
+    Routes -->|Listagem| Controller[Controlador]
+    Validator -->|Dados válidos| Controller
+    Validator -->|Dados inválidos| Errors[Tratamento de erros]
+    Controller --> Service[Serviço]
+    Service --> Repository[Repositório]
+    Repository -->|SQL parametrizado| DB[(MySQL)]
+    DB -->|Resultado| Repository
+    Repository -->|Dados| Service
+    Service -->|Resultado| Controller
+    Controller -->|Resposta JSON| Client
+    Service -->|Livro ausente ou falha| Errors
+    Errors -->|Erro em JSON| Client
+```
+
+Por exemplo, em `GET /books/7`, a rota valida o ID e o controlador encaminha o número ao serviço. O repositório consulta o MySQL com `WHERE id = ?`. Se encontrar o livro, o controlador responde com `200`. Se a consulta voltar vazia, o serviço sinaliza a ausência e o middleware responde com `404`.
+
 ## Ambiente de desenvolvimento
 
 Utilize Node.js 24.x, npm e MySQL.
@@ -38,11 +99,16 @@ Execute `npm run dev` para reiniciar o servidor automaticamente ao editar o cód
 | `npm run lint` | Verifica o código com ESLint. |
 | `npm run format:check` | Confere a formatação sem gravar alterações. |
 | `npm run format` | Aplica a formatação com Prettier. |
-| `npm test` | Executa os testes HTTP das seis rotas com o executor nativo do Node.js. |
+| `npm test` | Executa os testes unitários, HTTP e de ciclo de vida do servidor com o Node.js. |
 
 Após `npm ci`, execute `npm test` sem iniciar a API ou o MySQL. Os testes HTTP utilizam portas locais temporárias e simulam as respostas do banco. A suíte também verifica a inicialização e o encerramento do servidor. Ela não lê o arquivo `.env` nem altera os livros de desenvolvimento.
 
-Para medir a cobertura dos arquivos da aplicação, execute `node --test --experimental-test-coverage --test-coverage-include="src/**/*.js"`.
+Para verificar apenas o serviço e o repositório ou medir a cobertura de todos os arquivos da aplicação, execute o comando correspondente na raiz do projeto.
+
+```bash
+node --test test/bookService.test.js test/bookRepository.test.js
+node --test --experimental-test-coverage --test-coverage-include="src/**/*.js"
+```
 
 A API começa a receber requisições após a conexão com o MySQL. Ao encerrar com Ctrl+C, o servidor aguarda as requisições em andamento antes de fechar a conexão com o banco.
 

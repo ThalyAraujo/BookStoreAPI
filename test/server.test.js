@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter, once } = require('node:events');
-const startServer = require('../src/index');
+const startServer = require('../src/server');
 
 const options = { port: 0, host: '127.0.0.1' };
 

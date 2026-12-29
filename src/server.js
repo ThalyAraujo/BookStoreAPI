@@ -1,7 +1,6 @@
 const { once } = require('node:events');
-const { readFileSync } = require('node:fs');
 const { createServer } = require('node:http');
-const mysql = require('mysql2');
+const createDatabase = require('./config/database');
 const createApp = require('./app');
 
 async function startServer(db, options) {
@@ -33,17 +32,7 @@ async function main() {
         throw new Error('PORT deve ser um número inteiro entre 1 e 65535.');
     }
 
-    const db = mysql.createConnection({
-        host: process.env.DB_HOST,
-        port: process.env.DB_PORT,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD ?? process.env.DB_PASS,
-        serverPublicKey: process.env.DB_SERVER_PUBLIC_KEY
-            ? readFileSync(process.env.DB_SERVER_PUBLIC_KEY, 'utf8')
-            : undefined,
-        database: process.env.DB_NAME
-    });
-
+    const db = createDatabase(process.env);
     const server = await startServer(db, { port });
     console.log(`Servidor rodando na porta ${port}`);
     process.once('SIGINT', () => server.close());
