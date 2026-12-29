@@ -18,7 +18,7 @@
     "format:check": "prettier --check src test eslint.config.js package.json"
   },
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
