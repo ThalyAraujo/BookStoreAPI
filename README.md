@@ -27,7 +27,8 @@ src/
 │   ├── paths/books.js
 │   ├── schemas/book.js
 │   ├── schemas/error.js
-│   └── swaggerConfig.js
+│   ├── swaggerConfig.js
+│   └── swagger.css
 ├── routes/bookRoutes.js
 ├── validators/bookValidator.js
 ├── controllers/bookController.js
