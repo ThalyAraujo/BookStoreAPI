@@ -11,6 +11,7 @@ Esta é uma API simples para gerenciar informações sobre livros, construída c
 - Joi (para validação de dados)
 - dotenv (para gerenciamento de variáveis de ambiente)
 - cors (para permitir requisições de diferentes origens)
+- Swagger UI e OpenAPI 3.0.3 (documentação interativa)
 
 ## Arquitetura em camadas
 
@@ -21,6 +22,13 @@ src/
 ├── app.js
 ├── server.js
 ├── config/database.js
+├── docs/
+│   ├── openapi.js
+│   ├── paths/books.js
+│   ├── schemas/book.js
+│   ├── schemas/error.js
+│   ├── swaggerConfig.js
+│   └── swagger.css
 ├── routes/bookRoutes.js
 ├── validators/bookValidator.js
 ├── controllers/bookController.js
@@ -35,6 +43,7 @@ test/
 ├── bookService.test.js
 ├── bookRepository.test.js
 ├── database.test.js
+├── docs.test.js
 └── server.test.js
 ```
 
@@ -42,6 +51,7 @@ test/
 | --- | --- |
 | `server.js` | Iniciar o servidor e encerrar as conexões HTTP e MySQL. |
 | `app.js` | Configurar Express, CORS e JSON, conectar as camadas e registrar os middlewares. |
+| `docs` | Definir o contrato OpenAPI, os exemplos, a interface Swagger UI e sua disponibilidade. |
 | `config` | Criar a conexão MySQL com as variáveis de ambiente. A opção `DB_SERVER_PUBLIC_KEY` aceita o caminho para a chave pública do servidor. |
 | `routes` | Associar cada método e caminho aos validadores e ao controlador. |
 | `validators` | Conferir IDs, filtros e campos do livro antes de consultar o banco. |
@@ -111,6 +121,42 @@ node --test --experimental-test-coverage --test-coverage-include="src/**/*.js"
 ```
 
 A API começa a receber requisições após a conexão com o MySQL. Ao encerrar com Ctrl+C, o servidor aguarda as requisições em andamento antes de fechar a conexão com o banco.
+
+## Documentação interativa
+
+Com o MySQL disponível, execute `npm run dev`. Na porta padrão, abra [Swagger UI](http://localhost:3000/docs) ou consulte a [especificação OpenAPI em JSON](http://localhost:3000/openapi.json). Se você definiu `PORT`, substitua `3000` pela porta exibida no terminal. O Swagger UI envia as requisições para a mesma origem da página.
+
+### Consultar o catálogo
+
+1. Em `/docs`, filtre por `/books/search` e expanda **GET /books/search**.
+2. Selecione **Try it out** e preencha `book` com `ponte` e `writer` com `Lia`. Limpe os outros campos opcionais se quiser usar apenas esses dois filtros.
+3. Selecione **Execute**. Confira o endereço da requisição, o status, a duração e o JSON retornado. Com os dados de exemplo, a busca encontra o livro *A ponte das marés*.
+
+Para executar a consulta pelo terminal na porta padrão, use o comando abaixo.
+
+```bash
+curl "http://localhost:3000/books/search?book=ponte&writer=Lia"
+```
+
+**Atenção:** o Swagger UI envia requisições reais. As operações POST, PUT e DELETE modificam o banco conectado. Para explorar os dados sem alterá-los, use GET.
+
+### Disponibilidade
+
+Configure `SWAGGER_ENABLED` no ambiente e reinicie a aplicação. A opção controla a página, seus recursos estáticos e o JSON. As rotas de livros continuam disponíveis.
+
+| Valor | Comportamento |
+| --- | --- |
+| Ausente ou vazio | Habilita a documentação por padrão, exceto quando `NODE_ENV=production`. |
+| `true` | Habilita a documentação, inclusive em produção. |
+| `false` | Desabilita a documentação. As URLs retornam `404`. |
+
+Valores não reconhecidos desabilitam a documentação. O servidor usa arquivos locais para a interface. O comando `npm test` valida a especificação e suas referências sem enviá-las a um validador externo.
+
+### Importar no Postman
+
+1. Acesse `/openapi.json` e salve o JSON localmente.
+2. No Postman, selecione **Import**, escolha o arquivo e importe a especificação como coleção.
+3. Como a especificação usa o servidor relativo `/`, configure a URL base da coleção com a origem da sua API, por exemplo `http://localhost:3000`. Execute **GET /books** para verificar a conexão.
 
 ## Endpoints
 
